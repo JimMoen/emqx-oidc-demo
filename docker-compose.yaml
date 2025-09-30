@@ -1,0 +1,65 @@
+services:
+
+  emqx-sec1:
+    image: emqx/emqx-enterprise:${EMQX_TAG}
+    container_name: emqx-sec1
+    restart: always
+    hostname: emqx-cluster.emqx1.io
+    volumes:
+      - ./emqx1-data:/opt/emqx/data
+    networks:
+      keycloak_network:
+        ipv4_address: 172.20.0.2
+    environment:
+      - EMQX_NODE__NAME=emqx@emqx-cluster.emqx1.io
+      - EMQX_CLUSTER__DISCOVERY_STRATEGY=static
+      - EMQX_LOG__CONSOLE__LEVEL=error
+      - EMQX_LICENSE__KEY=${EMQX_LICENSE}
+      - EMQX_DASHBOARD__DEFAULT_PASSWORD=public123
+      - EMQX_CLUSTER__STATIC__SEEDS=emqx@emqx-cluster.emqx1.io,emqx@emqx-cluster.emqx2.io
+
+  emqx-sec2:
+    image: emqx/emqx-enterprise:${EMQX_TAG}
+    container_name: emqx-sec2
+    hostname: emqx-cluster.emqx2.io
+    restart: always
+    volumes:
+      - ./emqx2-data:/opt/emqx/data
+    networks:
+      keycloak_network:
+        ipv4_address: 172.20.0.3
+    environment:
+      - EMQX_NODE__NAME=emqx@emqx-cluster.emqx2.io
+      - EMQX_CLUSTER__DISCOVERY_STRATEGY=static
+      - EMQX_LOG__CONSOLE__LEVEL=error
+      - EMQX_LICENSE__KEY=${EMQX_LICENSE}
+      - EMQX_DASHBOARD__DEFAULT_PASSWORD=public123
+      - EMQX_CLUSTER__STATIC__SEEDS=emqx@emqx-cluster.emqx1.io,emqx@emqx-cluster.emqx2.io
+
+  keycloak:
+    image: keycloak/keycloak:26.3
+    container_name: keycloak
+    environment:
+      - KEYCLOAK_ADMIN=admin
+      - KEYCLOAK_ADMIN_PASSWORD=public123
+      - KC_PROXY=edge
+      - KC_HOSTNAME=localhost
+      - KC_HTTPS_CERTIFICATE_FILE=/opt/keycloak/conf/tls.crt
+      - KC_HTTPS_CERTIFICATE_KEY_FILE=/opt/keycloak/conf/tls.key
+      - KC_HTTPS_PORT=8443
+    volumes:
+      - ./keycloak-data:/opt/keycloak/data
+      - ./keycloak-certs/tls.crt:/opt/keycloak/conf/tls.crt
+      - ./keycloak-certs/tls.key:/opt/keycloak/conf/tls.key
+    command: ["start-dev"]
+    ports:
+      - "443:8443"
+    networks:
+      - keycloak_network
+
+networks:
+  keycloak_network:
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
+    driver: bridge
