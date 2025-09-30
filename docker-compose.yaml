@@ -4,56 +4,88 @@ services:
     image: emqx/emqx-enterprise:${EMQX_TAG}
     container_name: emqx-sec1
     restart: always
-    hostname: emqx-cluster.emqx1.io
+    hostname: emqx1.emqx-cluster.io
+    user: root
     volumes:
       - ./emqx1-data:/opt/emqx/data
+      - ./install-ca.sh:/usr/local/bin/install-ca.sh
+      - ./keycloak-certs/ca.crt:/ca/ca.crt:ro
     networks:
       keycloak_network:
-        ipv4_address: 172.20.0.2
+        ipv4_address: 172.20.0.10
     environment:
-      - EMQX_NODE__NAME=emqx@emqx-cluster.emqx1.io
+      - EMQX_NODE__NAME=emqx@emqx1.emqx-cluster.io
       - EMQX_CLUSTER__DISCOVERY_STRATEGY=static
       - EMQX_LOG__CONSOLE__LEVEL=error
       - EMQX_LICENSE__KEY=${EMQX_LICENSE}
       - EMQX_DASHBOARD__DEFAULT_PASSWORD=public123
-      - EMQX_CLUSTER__STATIC__SEEDS=emqx@emqx-cluster.emqx1.io,emqx@emqx-cluster.emqx2.io
+      - EMQX_CLUSTER__STATIC__SEEDS=emqx@emqx1.emqx-cluster.io,emqx@emqx2.emqx-cluster.io
+    entrypoint: /usr/local/bin/install-ca.sh
+    command: ["/usr/bin/docker-entrypoint.sh", "emqx", "foreground"]
 
   emqx-sec2:
     image: emqx/emqx-enterprise:${EMQX_TAG}
     container_name: emqx-sec2
-    hostname: emqx-cluster.emqx2.io
+    hostname: emqx2.emqx-cluster.io
+    user: root
     restart: always
     volumes:
       - ./emqx2-data:/opt/emqx/data
+      - ./install-ca.sh:/usr/local/bin/install-ca.sh
+      - ./keycloak-certs/ca.crt:/ca/ca.crt:ro
     networks:
       keycloak_network:
-        ipv4_address: 172.20.0.3
+        ipv4_address: 172.20.0.11
     environment:
-      - EMQX_NODE__NAME=emqx@emqx-cluster.emqx2.io
+      - EMQX_NODE__NAME=emqx@emqx2.emqx-cluster.io
       - EMQX_CLUSTER__DISCOVERY_STRATEGY=static
       - EMQX_LOG__CONSOLE__LEVEL=error
       - EMQX_LICENSE__KEY=${EMQX_LICENSE}
       - EMQX_DASHBOARD__DEFAULT_PASSWORD=public123
-      - EMQX_CLUSTER__STATIC__SEEDS=emqx@emqx-cluster.emqx1.io,emqx@emqx-cluster.emqx2.io
+      - EMQX_CLUSTER__STATIC__SEEDS=emqx@emqx1.emqx-cluster.io,emqx@emqx2.emqx-cluster.io
+    entrypoint: /usr/local/bin/install-ca.sh
+    command: ["/usr/bin/docker-entrypoint.sh", "emqx", "foreground"]
+
+  nginx-lb:
+    image: nginx:latest
+    container_name: nginx-lb
+    hostname: emqx-cluster.io
+    ports:
+      - "8443:443"
+    volumes:
+      - ./nginx/conf/nginx.conf:/etc/nginx/nginx.conf
+      - ./nginx/certs/tls.crt:/etc/nginx/certs/tls.crt
+      - ./nginx/certs/tls.key:/etc/nginx/certs/tls.key
+      - ./install-ca.sh:/usr/local/bin/install-ca.sh
+      - ./keycloak-certs/ca.crt:/ca/ca.crt:ro
+    networks:
+      keycloak_network:
+        ipv4_address: 172.20.0.5
+    depends_on:
+      - emqx-sec1
+      - emqx-sec2
+    entrypoint: /usr/local/bin/install-ca.sh
+    command: ["/docker-entrypoint.sh", "nginx", "-g", "daemon off;"]
 
   keycloak:
     image: keycloak/keycloak:26.3
     container_name: keycloak
+    hostname: keycloak.emqx-cluster.io
     environment:
       - KEYCLOAK_ADMIN=admin
       - KEYCLOAK_ADMIN_PASSWORD=public123
       - KC_PROXY=edge
-      - KC_HOSTNAME=localhost
+      - KC_HOSTNAME=keycloak.emqx-cluster.io
       - KC_HTTPS_CERTIFICATE_FILE=/opt/keycloak/conf/tls.crt
       - KC_HTTPS_CERTIFICATE_KEY_FILE=/opt/keycloak/conf/tls.key
-      - KC_HTTPS_PORT=8443
+      - KC_HTTPS_PORT=443
     volumes:
       - ./keycloak-data:/opt/keycloak/data
       - ./keycloak-certs/tls.crt:/opt/keycloak/conf/tls.crt
       - ./keycloak-certs/tls.key:/opt/keycloak/conf/tls.key
     command: ["start-dev"]
     ports:
-      - "443:8443"
+      - "443:443"
     networks:
       - keycloak_network
 
