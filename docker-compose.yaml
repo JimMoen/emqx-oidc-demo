@@ -87,7 +87,8 @@ services:
     ports:
       - "443:443"
     networks:
-      - keycloak_network
+      keycloak_network:
+        ipv4_address: 172.20.0.2
 
 networks:
   keycloak_network:
