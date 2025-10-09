@@ -2,3 +2,4 @@ emqx1-data
 emqx2-data
 keycloak-data
 keycloak-certs
+nginx/certs
