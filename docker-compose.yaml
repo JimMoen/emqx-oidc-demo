@@ -1,7 +1,7 @@
 services:
 
   emqx-sec1:
-    image: emqx/emqx-enterprise:${EMQX_TAG}
+    image: ${EMQX_TAG}
     container_name: emqx-sec1
     restart: always
     hostname: emqx1.emqx-cluster.io
@@ -10,21 +10,33 @@ services:
       - ./emqx1-data:/opt/emqx/data
       - ./install-ca.sh:/usr/local/bin/install-ca.sh
       - ./keycloak-certs/ca.crt:/ca/ca.crt:ro
+      - ./keycloak-certs/tls.crt:/etc/emqx/certs/tls.crt:ro
+      - ./keycloak-certs/tls.key:/etc/emqx/certs/tls.key:ro
     networks:
       keycloak_network:
         ipv4_address: 172.20.0.10
+    extra_hosts:
+      - "keycloak.emqx-cluster.io:172.20.0.21"
     environment:
-      - EMQX_NODE__NAME=emqx@emqx1.emqx-cluster.io
-      - EMQX_CLUSTER__DISCOVERY_STRATEGY=static
+      - EMQX_NAME=emqx1
+      - EMQX_HOST=172.20.0.10
+      - EMQX_CLUSTER__DISCOVERY=static
+      - EMQX_CLUSTER__STATIC__SEEDS=emqx1@172.20.0.10,emqx2@172.20.0.11
       - EMQX_LOG__CONSOLE__LEVEL=error
       - EMQX_LICENSE__KEY=${EMQX_LICENSE}
-      - EMQX_DASHBOARD__DEFAULT_PASSWORD=public123
-      - EMQX_CLUSTER__STATIC__SEEDS=emqx@emqx1.emqx-cluster.io,emqx@emqx2.emqx-cluster.io
+      - EMQX_DASHBOARD__DEFAULT_USER__PASSWORD=public123
+      - EMQX_DASHBOARD__LISTENER__HTTPS=18084
+      - EMQX_DASHBOARD__LISTENER__HTTPS__KEYFILE=/etc/emqx/certs/tls.key
+      - EMQX_DASHBOARD__LISTENER__HTTPS__CERTFILE=/etc/emqx/certs/tls.crt
+      - EMQX_DASHBOARD__LISTENER__HTTPS__CACERTFILE=/ca/ca.crt
+    depends_on:
+      keycloak:
+        condition: service_healthy
     entrypoint: /usr/local/bin/install-ca.sh
     command: ["/usr/bin/docker-entrypoint.sh", "emqx", "foreground"]
 
   emqx-sec2:
-    image: emqx/emqx-enterprise:${EMQX_TAG}
+    image: ${EMQX_TAG}
     container_name: emqx-sec2
     hostname: emqx2.emqx-cluster.io
     user: root
@@ -33,16 +45,28 @@ services:
       - ./emqx2-data:/opt/emqx/data
       - ./install-ca.sh:/usr/local/bin/install-ca.sh
       - ./keycloak-certs/ca.crt:/ca/ca.crt:ro
+      - ./keycloak-certs/tls.crt:/etc/emqx/certs/tls.crt:ro
+      - ./keycloak-certs/tls.key:/etc/emqx/certs/tls.key:ro
     networks:
       keycloak_network:
         ipv4_address: 172.20.0.11
+    extra_hosts:
+      - "keycloak.emqx-cluster.io:172.20.0.21"
     environment:
-      - EMQX_NODE__NAME=emqx@emqx2.emqx-cluster.io
-      - EMQX_CLUSTER__DISCOVERY_STRATEGY=static
+      - EMQX_NAME=emqx2
+      - EMQX_HOST=172.20.0.11
+      - EMQX_CLUSTER__DISCOVERY=static
+      - EMQX_CLUSTER__STATIC__SEEDS=emqx1@172.20.0.10,emqx2@172.20.0.11
       - EMQX_LOG__CONSOLE__LEVEL=error
       - EMQX_LICENSE__KEY=${EMQX_LICENSE}
-      - EMQX_DASHBOARD__DEFAULT_PASSWORD=public123
-      - EMQX_CLUSTER__STATIC__SEEDS=emqx@emqx1.emqx-cluster.io,emqx@emqx2.emqx-cluster.io
+      - EMQX_DASHBOARD__DEFAULT_USER__PASSWORD=public123
+      - EMQX_DASHBOARD__LISTENER__HTTPS=18084
+      - EMQX_DASHBOARD__LISTENER__HTTPS__KEYFILE=/etc/emqx/certs/tls.key
+      - EMQX_DASHBOARD__LISTENER__HTTPS__CERTFILE=/etc/emqx/certs/tls.crt
+      - EMQX_DASHBOARD__LISTENER__HTTPS__CACERTFILE=/ca/ca.crt
+    depends_on:
+      keycloak:
+        condition: service_healthy
     entrypoint: /usr/local/bin/install-ca.sh
     command: ["/usr/bin/docker-entrypoint.sh", "emqx", "foreground"]
 
@@ -88,7 +112,13 @@ services:
       - "443:443"
     networks:
       keycloak_network:
-        ipv4_address: 172.20.0.2
+        ipv4_address: 172.20.0.21
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/443 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
 
 networks:
   keycloak_network:
