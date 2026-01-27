@@ -18,17 +18,16 @@ services:
     extra_hosts:
       - "keycloak.emqx-cluster.io:172.20.0.21"
     environment:
-      - EMQX_NAME=emqx1
-      - EMQX_HOST=172.20.0.10
-      - EMQX_CLUSTER__DISCOVERY=static
-      - EMQX_CLUSTER__STATIC__SEEDS=emqx1@172.20.0.10,emqx2@172.20.0.11
+      - EMQX_NODE__NAME=emqx@emqx1.emqx-cluster.io
+      - EMQX_CLUSTER__DISCOVERY_STRATEGY=static
+      - EMQX_CLUSTER__STATIC__SEEDS=emqx@emqx1.emqx-cluster.io,emqx@emqx2.emqx-cluster.io
       - EMQX_LOG__CONSOLE__LEVEL=error
       - EMQX_LICENSE__KEY=${EMQX_LICENSE}
-      - EMQX_DASHBOARD__DEFAULT_USER__PASSWORD=public123
-      - EMQX_DASHBOARD__LISTENER__HTTPS=18084
-      - EMQX_DASHBOARD__LISTENER__HTTPS__KEYFILE=/etc/emqx/certs/tls.key
-      - EMQX_DASHBOARD__LISTENER__HTTPS__CERTFILE=/etc/emqx/certs/tls.crt
-      - EMQX_DASHBOARD__LISTENER__HTTPS__CACERTFILE=/ca/ca.crt
+      - EMQX_DASHBOARD__DEFAULT_PASSWORD=public123
+      - EMQX_DASHBOARD__LISTENERS__HTTPS__BIND=18084
+      - EMQX_DASHBOARD__LISTENERS__HTTPS__SSL_OPTIONS__KEYFILE=/etc/emqx/certs/tls.key
+      - EMQX_DASHBOARD__LISTENERS__HTTPS__SSL_OPTIONS__CERTFILE=/etc/emqx/certs/tls.crt
+      - EMQX_DASHBOARD__LISTENERS__HTTPS__SSL_OPTIONS__CACERTFILE=/ca/ca.crt
     depends_on:
       keycloak:
         condition: service_healthy
@@ -53,17 +52,16 @@ services:
     extra_hosts:
       - "keycloak.emqx-cluster.io:172.20.0.21"
     environment:
-      - EMQX_NAME=emqx2
-      - EMQX_HOST=172.20.0.11
-      - EMQX_CLUSTER__DISCOVERY=static
-      - EMQX_CLUSTER__STATIC__SEEDS=emqx1@172.20.0.10,emqx2@172.20.0.11
+      - EMQX_NODE__NAME=emqx@emqx2.emqx-cluster.io
+      - EMQX_CLUSTER__DISCOVERY_STRATEGY=static
+      - EMQX_CLUSTER__STATIC__SEEDS=emqx@emqx1.emqx-cluster.io,emqx@emqx2.emqx-cluster.io
       - EMQX_LOG__CONSOLE__LEVEL=error
       - EMQX_LICENSE__KEY=${EMQX_LICENSE}
-      - EMQX_DASHBOARD__DEFAULT_USER__PASSWORD=public123
-      - EMQX_DASHBOARD__LISTENER__HTTPS=18084
-      - EMQX_DASHBOARD__LISTENER__HTTPS__KEYFILE=/etc/emqx/certs/tls.key
-      - EMQX_DASHBOARD__LISTENER__HTTPS__CERTFILE=/etc/emqx/certs/tls.crt
-      - EMQX_DASHBOARD__LISTENER__HTTPS__CACERTFILE=/ca/ca.crt
+      - EMQX_DASHBOARD__DEFAULT_PASSWORD=public123
+      - EMQX_DASHBOARD__LISTENERS__HTTPS__BIND=18084
+      - EMQX_DASHBOARD__LISTENERS__HTTPS__SSL_OPTIONS__KEYFILE=/etc/emqx/certs/tls.key
+      - EMQX_DASHBOARD__LISTENERS__HTTPS__SSL_OPTIONS__CERTFILE=/etc/emqx/certs/tls.crt
+      - EMQX_DASHBOARD__LISTENERS__HTTPS__SSL_OPTIONS__CACERTFILE=/ca/ca.crt
     depends_on:
       keycloak:
         condition: service_healthy
